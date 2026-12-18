@@ -26,7 +26,7 @@ export class LocalFileMediaStorage implements MediaStorage {
     const inspected = inspectImageBuffer(buffer);
     await fs.mkdir(this.uploadsDir, { recursive: true });
     const filename = `${crypto.randomUUID()}.${inspected.extension}`;
-    const fullPath = path.join(this.uploadsDir, filename);
+    const fullPath = path.join(/*turbopackIgnore: true*/ this.uploadsDir, filename);
     await fs.writeFile(fullPath, buffer);
 
     return {
