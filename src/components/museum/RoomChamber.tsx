@@ -757,11 +757,11 @@ export function CuratorSanctuary({
 
       <group position={center}>
         {/* Octagonal floor & ceiling */}
-        <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, Math.PI / 8, 0]} receiveShadow>
+        <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, Math.PI / 8]} receiveShadow>
           <circleGeometry args={[radius + 0.3, 8]} />
           <meshStandardMaterial color="#1b1815" roughness={0.75} />
         </mesh>
-        <mesh position={[0, height, 0]} rotation={[Math.PI / 2, Math.PI / 8, 0]}>
+        <mesh position={[0, height, 0]} rotation={[Math.PI / 2, 0, Math.PI / 8]}>
           <circleGeometry args={[radius + 0.3, 8]} />
           <meshStandardMaterial color="#181512" roughness={0.88} />
         </mesh>
@@ -899,11 +899,11 @@ export function RoomChamber({
       {isRotunda && rotundaRadius && rotundaApothem ? (
         <group position={center}>
           {/* Octagonal floor & ceiling aligned with flat +Z/-Z entrance & exit facets */}
-          <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, Math.PI / 8, 0]} receiveShadow>
+          <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, Math.PI / 8]} receiveShadow>
             <circleGeometry args={[rotundaRadius + 0.35, 8]} />
             <meshStandardMaterial color={preset.floorColor} roughness={0.74} />
           </mesh>
-          <mesh position={[0, height, 0]} rotation={[Math.PI / 2, Math.PI / 8, 0]}>
+          <mesh position={[0, height, 0]} rotation={[Math.PI / 2, 0, Math.PI / 8]}>
             <circleGeometry args={[rotundaRadius + 0.35, 8]} />
             <meshStandardMaterial color={preset.ceilingColor} roughness={0.88} />
           </mesh>
