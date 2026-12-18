@@ -11,7 +11,7 @@ import {
   CuratorSanctuary,
   FoyerHall,
   RoomChamber,
-  TransitionBridge,
+  TransitionCorridor,
 } from './RoomChamber';
 
 interface AmbientDustProps {
@@ -187,43 +187,44 @@ export function MuseumCanvas({
           paused={ambientPaused || reducedMotion}
         />
 
-        <FoyerHall center={layout.foyerCenter} settings={settings} />
+        <FoyerHall
+          center={layout.foyerCenter}
+          exitPortal={layout.foyerExitPortal}
+          settings={settings}
+        />
 
-        {/* Transition bridge from Foyer to Room 1 */}
-        {layout.rooms.length > 0 && (
-          <TransitionBridge
-            from={[layout.foyerCenter[0], 0, -6.5]}
-            to={layout.rooms[0].entryPortal}
-          />
-        )}
-
-        {/* All published rooms & inter-room bridges */}
-        {layout.rooms.map((roomLayout, idx) => (
-          <group key={roomLayout.room.id}>
-            <RoomChamber
-              roomLayout={roomLayout}
-              activeRoomIndex={activeRoomIndex}
-              activeArtworkId={activeArtworkId}
-              onSelectArtwork={onSelectArtwork}
+        {/* Enclosed architectural corridors connecting Foyer, all rooms, and Curator Sanctuary */}
+        {layout.corridors.map((corridor) => {
+          const isNear =
+            activeRoomIndex === -1
+              ? corridor.fromRoomIndex <= 0 || corridor.toRoomIndex >= layout.rooms.length
+              : Math.abs(corridor.fromRoomIndex - activeRoomIndex) <= 1 ||
+                Math.abs(corridor.toRoomIndex - activeRoomIndex) <= 1;
+          return (
+            <TransitionCorridor
+              key={corridor.id}
+              corridor={corridor}
+              isNearActive={isNear}
             />
-            {idx < layout.rooms.length - 1 && (
-              <TransitionBridge
-                from={roomLayout.exitPortal}
-                to={layout.rooms[idx + 1].entryPortal}
-              />
-            )}
-          </group>
+          );
+        })}
+
+        {/* All published rooms */}
+        {layout.rooms.map((roomLayout) => (
+          <RoomChamber
+            key={roomLayout.room.id}
+            roomLayout={roomLayout}
+            activeRoomIndex={activeRoomIndex}
+            activeArtworkId={activeArtworkId}
+            onSelectArtwork={onSelectArtwork}
+          />
         ))}
 
-        {/* Bridge from last room to Curator Desk Sanctuary */}
-        {layout.rooms.length > 0 && (
-          <TransitionBridge
-            from={layout.rooms[layout.rooms.length - 1].exitPortal}
-            to={[layout.deskCenter[0], 0, layout.deskCenter[2] + 5.5]}
-          />
-        )}
-
-        <CuratorSanctuary center={layout.deskCenter} settings={settings} />
+        <CuratorSanctuary
+          center={layout.deskCenter}
+          entryPortal={layout.deskEntryPortal}
+          settings={settings}
+        />
       </Canvas>
     </div>
   );

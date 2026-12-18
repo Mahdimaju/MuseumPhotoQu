@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialMuseumData } from '@/lib/museum/seed';
 import { MAX_ARTWORKS_PER_ROOM, type ExhibitionRoom } from '@/lib/museum/types';
-import { buildMuseumLayout } from '@/lib/three/museum-layout';
+import {
+  CORRIDOR_CEILING_HEIGHT,
+  buildMuseumLayout,
+} from '@/lib/three/museum-layout';
 import {
   resolveInitialProgressForRoomSlug,
   sampleCameraRail,
@@ -55,6 +58,32 @@ describe('3D procedural museum layout and camera scroll rail', () => {
     const rotunda = layout.rooms.find((r) => r.room.preset === 'chronicle-rotunda');
     expect(brutalist?.hasCentralMonolith).toBe(true);
     expect(rotunda?.isRotunda).toBe(true);
+
+    // Rotunda artworks must mount strictly on solid facets, never blocking the +Z entry or -Z exit doorway
+    if (rotunda) {
+      for (const art of rotunda.artworks) {
+        const lateralFromDoorCenter = Math.abs(art.position[0] - rotunda.center[0]);
+        expect(lateralFromDoorCenter).toBeGreaterThan(2.8);
+      }
+    }
+
+    // Every chamber must seal cleanly above corridor ceiling height and connect via enclosed corridors
+    expect(layout.corridors).toHaveLength(layout.rooms.length + 1);
+    expect(layout.corridors[0].from).toEqual(layout.foyerExitPortal);
+    expect(layout.corridors[0].to).toEqual(layout.rooms[0].entryPortal);
+    for (let i = 0; i < layout.rooms.length - 1; i++) {
+      expect(layout.corridors[i + 1].from).toEqual(layout.rooms[i].exitPortal);
+      expect(layout.corridors[i + 1].to).toEqual(layout.rooms[i + 1].entryPortal);
+    }
+    expect(layout.corridors[layout.corridors.length - 1].from).toEqual(
+      layout.rooms[layout.rooms.length - 1].exitPortal,
+    );
+    expect(layout.corridors[layout.corridors.length - 1].to).toEqual(
+      layout.deskEntryPortal,
+    );
+    for (const rl of layout.rooms) {
+      expect(rl.height).toBeGreaterThan(CORRIDOR_CEILING_HEIGHT);
+    }
 
     // Every room artwork has valid physical dimensions and non-overlapping spacing
     for (const roomLayout of layout.rooms) {

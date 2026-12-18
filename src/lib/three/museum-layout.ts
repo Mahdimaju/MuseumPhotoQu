@@ -9,6 +9,10 @@ import type {
 
 export type Vec3Tuple = [number, number, number];
 
+export const CORRIDOR_OPENING_WIDTH = 5.2;
+export const CORRIDOR_CEILING_HEIGHT = 5.65;
+export const PORTAL_DOOR_HEIGHT = 4.35;
+
 export interface ArtworkPlacement3D {
   artwork: Artwork;
   roomId: string;
@@ -40,6 +44,20 @@ export interface FloorPlanNode {
   isRotunda?: boolean;
 }
 
+export interface CorridorLayout3D {
+  id: string;
+  from: Vec3Tuple;
+  to: Vec3Tuple;
+  fromRoomIndex: number;
+  toRoomIndex: number;
+  nextLabel: string;
+  nextCode: string;
+  nextSubtitle: string;
+  wallColor: string;
+  trimColor: string;
+  lightColor: string;
+}
+
 export interface RoomLayout3D {
   room: Room;
   index: number;
@@ -60,6 +78,7 @@ export interface RoomLayout3D {
   monolithSize?: Vec3Tuple;
   isRotunda: boolean;
   rotundaRadius?: number;
+  rotundaApothem?: number;
   artworks: ArtworkPlacement3D[];
   tStart: number;
   tEnd: number;
@@ -67,7 +86,7 @@ export interface RoomLayout3D {
 
 export interface RailStop {
   id: string;
-  kind: 'foyer' | 'room-entry' | 'artwork' | 'curator-desk';
+  kind: 'foyer' | 'room-entry' | 'artwork' | 'corridor' | 'curator-desk';
   label: string;
   t: number;
   roomId: string | null;
@@ -78,9 +97,12 @@ export interface RailStop {
 
 export interface MuseumWorldLayout {
   rooms: RoomLayout3D[];
+  corridors: CorridorLayout3D[];
   stops: RailStop[];
   foyerCenter: Vec3Tuple;
+  foyerExitPortal: Vec3Tuple;
   deskCenter: Vec3Tuple;
+  deskEntryPortal: Vec3Tuple;
   floorPlanNodes: FloorPlanNode[];
   floorPlanRailPoints: Array<{ x: number; y: number; t: number }>;
   totalArtworks: number;
@@ -125,22 +147,32 @@ function resolveWallSide(
 function getRoomBaseDimensions(
   preset: RoomPresetConfig,
   artworkCount: number,
-): { width: number; height: number; length: number; rotundaRadius?: number } {
+): {
+  width: number;
+  height: number;
+  length: number;
+  rotundaRadius?: number;
+  rotundaApothem?: number;
+} {
   if (preset.architectureKind === 'octagonal-rotunda') {
-    const radius = Math.max(8.8, Number(((Math.max(artworkCount, 3) * 2.95) / (Math.PI * 1.38)).toFixed(2)));
-    const diameter = Number((radius * 2).toFixed(2));
+    const radius = Math.max(
+      9.4,
+      Number(((Math.max(artworkCount, 3) * 3.05) / (Math.PI * 1.36)).toFixed(2)),
+    );
+    const apothem = Number((radius * Math.cos(Math.PI / 8)).toFixed(3));
     return {
-      width: diameter,
+      width: Number((apothem * 2).toFixed(2)),
       height: 7.4,
-      length: diameter,
+      length: Number((apothem * 2).toFixed(2)),
       rotundaRadius: radius,
+      rotundaApothem: apothem,
     };
   }
 
   if (preset.architectureKind === 'monolith-gallery') {
     return {
       width: 13.4,
-      height: 6.6,
+      height: 6.8,
       length: Math.max(19, 9.5 + artworkCount * 4.2),
     };
   }
@@ -156,7 +188,7 @@ function getRoomBaseDimensions(
   if (preset.architectureKind === 'ribbed-corridor') {
     return {
       width: 9.8,
-      height: 5.8,
+      height: 6.2,
       length: Math.max(17, 8 + artworkCount * 4.4),
     };
   }
@@ -164,15 +196,21 @@ function getRoomBaseDimensions(
   // wainscot-salon
   return {
     width: 11.4,
-    height: 6.4,
+    height: 6.6,
     length: Math.max(17, 8 + artworkCount * 4.4),
   };
 }
 
-const ROOM_X_OFFSETS = [0, 3.2, -2.9, 3.0, -1.6, 2.4, -2.5, 2.1, -1.8, 0];
+const ROOM_X_OFFSETS = [0, 2.3, -2.1, 2.2, -1.2, 2.0, -1.9, 1.7, -1.3, 0];
+const DESK_SANCTUARY_RADIUS = 7.4;
+const DESK_SANCTUARY_APOTHEM = Number(
+  (DESK_SANCTUARY_RADIUS * Math.cos(Math.PI / 8)).toFixed(3),
+);
 
 export function buildMuseumLayout(rooms: ExhibitionRoom[]): MuseumWorldLayout {
   const foyerCenter: Vec3Tuple = [0, 0, 2];
+  const foyerExitPortal: Vec3Tuple = [0, 0, -6.5];
+
   const rawStops: Array<Omit<RailStop, 't'> & { weight: number }> = [
     {
       id: 'stop-foyer',
@@ -181,13 +219,13 @@ export function buildMuseumLayout(rooms: ExhibitionRoom[]): MuseumWorldLayout {
       roomId: null,
       artworkId: null,
       cameraPos: [0, 2.35, 6.2],
-      lookAt: [0, 2.5, -5.5],
+      lookAt: [0, 2.6, -6.5],
       weight: 0,
     },
   ];
 
   const roomLayouts: RoomLayout3D[] = [];
-  let currentZ = -6.5;
+  let currentZ = foyerExitPortal[2];
   let totalArtworks = 0;
 
   rooms.forEach((exhibitionRoom, roomIdx) => {
@@ -199,7 +237,7 @@ export function buildMuseumLayout(rooms: ExhibitionRoom[]): MuseumWorldLayout {
 
     const dims = getRoomBaseDimensions(preset, orderedArtworks.length);
     const roomX = ROOM_X_OFFSETS[roomIdx % ROOM_X_OFFSETS.length];
-    const transitionGap = roomIdx === 0 ? 4.5 : 8.5;
+    const transitionGap = roomIdx === 0 ? 7.5 : 10.0;
     const zStart = currentZ - transitionGap;
     const zEnd = zStart - dims.length;
     const centerZ = (zStart + zEnd) / 2;
@@ -224,38 +262,81 @@ export function buildMuseumLayout(rooms: ExhibitionRoom[]): MuseumWorldLayout {
       label: exhibitionRoom.title,
       roomId: exhibitionRoom.id,
       artworkId: null,
-      cameraPos: [roomX, 2.35, zStart + 1.8],
-      lookAt: [roomX, 2.45, zStart - 6.5],
-      weight: 1.15,
+      cameraPos: [roomX, 2.35, zStart + 1.6],
+      lookAt: [roomX, 2.55, zStart - 6.5],
+      weight: 1.05,
     });
 
     const placedArtworks: ArtworkPlacement3D[] = [];
     const artworkStopIndices: number[] = [];
 
-    if (isRotunda && dims.rotundaRadius) {
-      const r = dims.rotundaRadius - 0.55;
+    if (isRotunda && dims.rotundaApothem) {
+      // Mount artworks strictly on the 6 solid octagonal wall facets, never across the +Z entry or -Z exit doorways.
+      // Solid facet normal angles from center:
+      // +3*PI/4 (left-front), +PI/2 (left-mid), +PI/4 (left-far), -PI/4 (right-far), -PI/2 (right-mid), -3*PI/4 (right-front)
+      // Order clockwise along left arc then right arc so the tour flows naturally from entrance to exit.
+      const solidFacetAngles = [
+        (3 * Math.PI) / 4,
+        Math.PI / 2,
+        Math.PI / 4,
+        -Math.PI / 4,
+        -Math.PI / 2,
+        -(3 * Math.PI) / 4,
+      ];
+      const wallDist = dims.rotundaApothem - 0.24;
       const count = orderedArtworks.length;
-      // Sweep from front-left around the far arc to front-right so camera glides through the rotunda
-      const startAngle = Math.PI * 0.72;
-      const endAngle = -Math.PI * 0.72;
+
+      // Pick balanced facets when count <= 6 (e.g., for 3 artworks: left-mid, left-far, right-far)
+      const chosenIndicesForSmall: Record<number, number[]> = {
+        1: [1],
+        2: [1, 4],
+        3: [1, 2, 3],
+        4: [0, 2, 3, 5],
+        5: [0, 1, 2, 3, 4],
+        6: [0, 1, 2, 3, 4, 5],
+      };
 
       orderedArtworks.forEach((artwork, artIdx) => {
-        const frac = count <= 1 ? 0.5 : artIdx / (count - 1);
-        const angle = startAngle + (endAngle - startAngle) * frac;
-        // angle = 0 points toward -Z (far wall), +PI/2 is -X (left), -PI/2 is +X (right)
-        const artX = roomX - Math.sin(angle) * r;
-        const artZ = centerZ - Math.cos(angle) * r;
+        const facetSlotIdx =
+          count <= 6
+            ? (chosenIndicesForSmall[count]?.[artIdx] ?? artIdx % 6)
+            : Math.floor((artIdx * 6) / count);
+        const facetAngle = solidFacetAngles[facetSlotIdx % 6];
+
+        // If 2 artworks share a single wide facet (when count > 6), offset laterally along the facet tangent
+        const sameFacetSiblings = orderedArtworks.filter((_, j) => {
+          const jSlot =
+            count <= 6
+              ? (chosenIndicesForSmall[count]?.[j] ?? j % 6)
+              : Math.floor((j * 6) / count);
+          return jSlot === facetSlotIdx;
+        });
+        const localPosInFacet = sameFacetSiblings.findIndex((a) => a.id === artwork.id);
+        const tangentOffset =
+          sameFacetSiblings.length <= 1
+            ? 0
+            : (localPosInFacet === 0 ? -1.45 : 1.45);
+
+        // Radial direction from rotunda center toward wall facet:
+        // angle = 0 is -Z (exit), +PI/2 is -X (left), -PI/2 is +X (right), PI is +Z (entry)
+        const dirX = -Math.sin(facetAngle);
+        const dirZ = -Math.cos(facetAngle);
+        const tanX = Math.cos(facetAngle);
+        const tanZ = -Math.sin(facetAngle);
+
+        const artX = roomX + dirX * wallDist + tanX * tangentOffset;
+        const artZ = centerZ + dirZ * wallDist + tanZ * tangentOffset;
         const artY = 2.55;
-        const rotY = Math.atan2(roomX - artX, centerZ - artZ);
+        // Face cleanly inward perpendicular to the flat wall facet
+        const rotY = Math.atan2(-dirX, -dirZ);
         const { width, height } = computeArtworkDimensions(
           artwork.aspectRatio,
           artwork.displayScale,
         );
 
-        const viewDist = Math.max(3.6, width * 1.25 + 1.45);
-        const camR = Math.max(2.2, r - viewDist);
-        const camX = roomX - Math.sin(angle) * camR;
-        const camZ = centerZ - Math.cos(angle) * camR;
+        const viewDist = Math.max(3.4, Math.min(4.8, width * 1.15 + 1.45));
+        const camX = artX - dirX * viewDist;
+        const camZ = artZ - dirZ * viewDist;
 
         artworkStopIndices.push(rawStops.length);
         rawStops.push({
@@ -312,7 +393,7 @@ export function buildMuseumLayout(rooms: ExhibitionRoom[]): MuseumWorldLayout {
           artX = monolithCenter[0];
           artY = 2.55;
           artZ = monolithCenter[2] + monolithSize[2] / 2 + 0.08;
-          rotY = 0; // Faces +Z (toward entering visitor)
+          rotY = 0;
           const viewDist = Math.max(3.8, width * 1.25 + 1.5);
           camX = artX + 0.55;
           camZ = artZ + viewDist;
@@ -328,15 +409,20 @@ export function buildMuseumLayout(rooms: ExhibitionRoom[]): MuseumWorldLayout {
           artX = effectiveSide === 'left' ? roomX - halfW : roomX + halfW;
           rotY = effectiveSide === 'left' ? Math.PI / 2 : -Math.PI / 2;
 
-          // Classic salon adds subtle vertical curation variation
           if (preset.architectureKind === 'wainscot-salon') {
             artY = artIdx % 2 === 0 ? 2.58 : 2.36;
           }
 
-          const viewDist = Math.max(3.35, Math.min(dims.width * 0.44, width * 1.15 + 1.55));
+          const viewDist = Math.max(
+            3.35,
+            Math.min(dims.width * 0.44, width * 1.15 + 1.55),
+          );
           camX = effectiveSide === 'left' ? artX + viewDist : artX - viewDist;
-          // Slight curved detour around monolith when passing beside it
-          if (hasCentralMonolith && monolithCenter && Math.abs(artZ - monolithCenter[2]) < 3.4) {
+          if (
+            hasCentralMonolith &&
+            monolithCenter &&
+            Math.abs(artZ - monolithCenter[2]) < 3.4
+          ) {
             camX = effectiveSide === 'right' ? roomX + 3.1 : roomX - 3.1;
           }
           camZ = artZ + 0.85;
@@ -370,19 +456,22 @@ export function buildMuseumLayout(rooms: ExhibitionRoom[]): MuseumWorldLayout {
       });
     }
 
-    // Add gentle room-exit waypoint if room has artworks or is empty so portal transitions never clip walls
-    if (orderedArtworks.length === 0) {
-      rawStops.push({
-        id: `stop-room-mid-${exhibitionRoom.id}`,
-        kind: 'room-entry',
-        label: exhibitionRoom.title,
-        roomId: exhibitionRoom.id,
-        artworkId: null,
-        cameraPos: [roomX, 2.35, centerZ],
-        lookAt: [roomX, 2.4, zEnd - 2],
-        weight: 0.9,
-      });
-    }
+    // Center exit waypoint so camera glides cleanly through the enclosed corridor doorway without ever clipping walls
+    const nextRoomX =
+      roomIdx < rooms.length - 1
+        ? ROOM_X_OFFSETS[(roomIdx + 1) % ROOM_X_OFFSETS.length]
+        : 0;
+    const corridorGapOut = 10.0;
+    rawStops.push({
+      id: `stop-corridor-out-${exhibitionRoom.id}`,
+      kind: 'corridor',
+      label: `Lorong dari ${exhibitionRoom.title}`,
+      roomId: exhibitionRoom.id,
+      artworkId: null,
+      cameraPos: [roomX, 2.35, zEnd + 1.1],
+      lookAt: [nextRoomX, 2.6, zEnd - corridorGapOut],
+      weight: 0.72,
+    });
 
     roomLayouts.push({
       room: exhibitionRoom,
@@ -404,12 +493,12 @@ export function buildMuseumLayout(rooms: ExhibitionRoom[]): MuseumWorldLayout {
       monolithSize,
       isRotunda,
       rotundaRadius: dims.rotundaRadius,
+      rotundaApothem: dims.rotundaApothem,
       artworks: placedArtworks,
-      tStart: entryStopIdx, // temp index, normalized below
-      tEnd: rawStops.length - 1, // temp index, normalized below
+      tStart: entryStopIdx,
+      tEnd: rawStops.length - 1,
     });
 
-    // Stash stop index per artwork temporarily in stopT
     placedArtworks.forEach((placement, idx) => {
       placement.stopT = artworkStopIndices[idx];
     });
@@ -417,21 +506,91 @@ export function buildMuseumLayout(rooms: ExhibitionRoom[]): MuseumWorldLayout {
     currentZ = zEnd;
   });
 
-  // Concluding Curator Desk sanctuary
-  const deskZ = currentZ - 11;
+  // Concluding Curator Desk Sanctuary (enclosed octagonal chamber)
+  const finalCorridorGap = 9.5;
+  const deskEntryZ = currentZ - finalCorridorGap;
+  const deskZ = deskEntryZ - DESK_SANCTUARY_APOTHEM;
   const deskCenter: Vec3Tuple = [0, 0, deskZ];
+  const deskEntryPortal: Vec3Tuple = [0, 0, deskEntryZ];
+
   rawStops.push({
     id: 'stop-curator-desk',
     kind: 'curator-desk',
     label: 'Meja Kurator & Kontak',
     roomId: null,
     artworkId: null,
-    cameraPos: [0, 2.35, deskZ + 6.5],
-    lookAt: [0, 2.4, deskZ - 2.5],
-    weight: 1.2,
+    cameraPos: [0, 2.35, deskZ + 4.4],
+    lookAt: [0, 2.5, deskZ - 4.2],
+    weight: 1.15,
   });
 
-  // Compute cumulative normalized progress t in [0, 1]
+  // Build explicit enclosed corridor descriptors between every pair of chambers
+  const corridors: CorridorLayout3D[] = [];
+  if (roomLayouts.length > 0) {
+    const first = roomLayouts[0];
+    corridors.push({
+      id: 'corridor-foyer-to-0',
+      from: foyerExitPortal,
+      to: first.entryPortal,
+      fromRoomIndex: -1,
+      toRoomIndex: 0,
+      nextLabel: first.room.title,
+      nextCode: first.catalogCode,
+      nextSubtitle: first.room.eraOrSubtitle,
+      wallColor: '#25211c',
+      trimColor: '#b98f3f',
+      lightColor: '#ffe3b3',
+    });
+
+    for (let i = 0; i < roomLayouts.length - 1; i++) {
+      const fromRoom = roomLayouts[i];
+      const toRoom = roomLayouts[i + 1];
+      corridors.push({
+        id: `corridor-${fromRoom.room.id}-to-${toRoom.room.id}`,
+        from: fromRoom.exitPortal,
+        to: toRoom.entryPortal,
+        fromRoomIndex: i,
+        toRoomIndex: i + 1,
+        nextLabel: toRoom.room.title,
+        nextCode: toRoom.catalogCode,
+        nextSubtitle: toRoom.room.eraOrSubtitle,
+        wallColor: '#221f1b',
+        trimColor: toRoom.preset.trimColor,
+        lightColor: toRoom.lightColor,
+      });
+    }
+
+    const last = roomLayouts[roomLayouts.length - 1];
+    corridors.push({
+      id: 'corridor-last-to-desk',
+      from: last.exitPortal,
+      to: deskEntryPortal,
+      fromRoomIndex: roomLayouts.length - 1,
+      toRoomIndex: roomLayouts.length,
+      nextLabel: 'Meja Kurator & Kolaborasi',
+      nextCode: 'END',
+      nextSubtitle: 'Profil Fotografer & Pesan',
+      wallColor: '#1f1c18',
+      trimColor: '#c49a48',
+      lightColor: '#ffe2b0',
+    });
+  } else {
+    corridors.push({
+      id: 'corridor-foyer-to-desk',
+      from: foyerExitPortal,
+      to: deskEntryPortal,
+      fromRoomIndex: -1,
+      toRoomIndex: 0,
+      nextLabel: 'Meja Kurator & Kolaborasi',
+      nextCode: 'END',
+      nextSubtitle: 'Profil Fotografer & Pesan',
+      wallColor: '#1f1c18',
+      trimColor: '#c49a48',
+      lightColor: '#ffe2b0',
+    });
+  }
+
+  // Normalize cumulative progress t in [0, 1]
   let totalWeight = 0;
   const cumulativeWeights = rawStops.map((stop, idx) => {
     if (idx > 0) {
@@ -445,14 +604,16 @@ export function buildMuseumLayout(rooms: ExhibitionRoom[]): MuseumWorldLayout {
     id: stop.id,
     kind: stop.kind,
     label: stop.label,
-    t: idx === rawStops.length - 1 ? 1 : Number((cumulativeWeights[idx] / safeTotal).toFixed(5)),
+    t:
+      idx === rawStops.length - 1
+        ? 1
+        : Number((cumulativeWeights[idx] / safeTotal).toFixed(5)),
     roomId: stop.roomId,
     artworkId: stop.artworkId,
     cameraPos: stop.cameraPos,
     lookAt: stop.lookAt,
   }));
 
-  // Resolve real tStart / tEnd for rooms & artworks
   roomLayouts.forEach((rl, roomIdx) => {
     const startStopIdx = rl.tStart;
     const nextRoomStartIdx =
@@ -466,15 +627,20 @@ export function buildMuseumLayout(rooms: ExhibitionRoom[]): MuseumWorldLayout {
     });
   });
 
-  // Build normalized 2D architectural floorplan coordinates (mapped along X = depth, Y = lateral)
-  const zMin = deskZ - 5;
-  const zMax = foyerCenter[2] + 6;
+  // Normalized 2D architectural floorplan coordinates
+  const zMin = deskZ - DESK_SANCTUARY_APOTHEM - 2;
+  const zMax = foyerCenter[2] + 8;
   const zSpan = Math.max(10, zMax - zMin);
 
   const xValues = [
-    foyerCenter[0],
-    deskCenter[0],
-    ...roomLayouts.flatMap((r) => [r.center[0] - r.width / 2, r.center[0] + r.width / 2]),
+    foyerCenter[0] - 6.3,
+    foyerCenter[0] + 6.3,
+    deskCenter[0] - DESK_SANCTUARY_APOTHEM,
+    deskCenter[0] + DESK_SANCTUARY_APOTHEM,
+    ...roomLayouts.flatMap((r) => [
+      r.center[0] - r.width / 2,
+      r.center[0] + r.width / 2,
+    ]),
   ];
   const xMin = Math.min(...xValues) - 2;
   const xMax = Math.max(...xValues) + 2;
@@ -497,10 +663,10 @@ export function buildMuseumLayout(rooms: ExhibitionRoom[]): MuseumWorldLayout {
       catalogCode: '00',
       kind: 'foyer',
       accentColor: '#d4a853',
-      x: mapZToSvgX(foyerCenter[2] + 3),
-      y: mapXToSvgY(-4.5),
-      width: Math.max(36, (8 / zSpan) * (svgWidth - padX * 2)),
-      height: Math.max(46, (9 / xSpan) * (svgHeight - padY * 2)),
+      x: mapZToSvgX(foyerCenter[2] + 6),
+      y: mapXToSvgY(-6.3),
+      width: Math.max(36, (14.5 / zSpan) * (svgWidth - padX * 2)),
+      height: Math.max(46, (12.6 / xSpan) * (svgHeight - padY * 2)),
       tStart: 0,
       tEnd: roomLayouts[0]?.tStart ?? 0.5,
     },
@@ -532,12 +698,13 @@ export function buildMuseumLayout(rooms: ExhibitionRoom[]): MuseumWorldLayout {
       catalogCode: 'END',
       kind: 'curator-desk',
       accentColor: '#d4a853',
-      x: mapZToSvgX(deskZ + 4),
-      y: mapXToSvgY(-4.5),
-      width: Math.max(42, (8 / zSpan) * (svgWidth - padX * 2)),
-      height: Math.max(46, (9 / xSpan) * (svgHeight - padY * 2)),
+      x: mapZToSvgX(deskEntryZ),
+      y: mapXToSvgY(-DESK_SANCTUARY_APOTHEM),
+      width: Math.max(42, ((DESK_SANCTUARY_APOTHEM * 2) / zSpan) * (svgWidth - padX * 2)),
+      height: Math.max(46, ((DESK_SANCTUARY_APOTHEM * 2) / xSpan) * (svgHeight - padY * 2)),
       tStart: stops[stops.length - 1]?.t ?? 1,
       tEnd: 1,
+      isRotunda: true,
     },
   ];
 
@@ -549,9 +716,12 @@ export function buildMuseumLayout(rooms: ExhibitionRoom[]): MuseumWorldLayout {
 
   return {
     rooms: roomLayouts,
+    corridors,
     stops,
     foyerCenter,
+    foyerExitPortal,
     deskCenter,
+    deskEntryPortal,
     floorPlanNodes,
     floorPlanRailPoints,
     totalArtworks,
