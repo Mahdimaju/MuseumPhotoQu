@@ -386,7 +386,7 @@ export function ArtworkStudioPanel({
         {/* Left: Artwork List in Selected Room */}
         <section
           aria-label="Daftar karya di ruangan terpilih"
-          className="rounded-[2px] border border-[#8c8375] bg-[#eae3d5] p-4 sm:p-5"
+          className="min-w-0 rounded-[2px] border border-[#8c8375] bg-[#eae3d5] p-4 sm:p-5"
         >
           <div className="flex items-center justify-between gap-2 border-b border-[#8c8375]/45 pb-4">
             <h2 className="font-display text-xl font-semibold text-[#181614]">
@@ -495,7 +495,7 @@ export function ArtworkStudioPanel({
         {/* Right: Upload, Frame Curation & Story Plaque Editor */}
         <section
           aria-label="Editor foto dan plakat cerita karya"
-          className="rounded-[2px] border border-[#8c8375] bg-white p-5 sm:p-7"
+          className="min-w-0 rounded-[2px] border border-[#8c8375] bg-white p-5 sm:p-7"
         >
           <div className="border-b border-[#8c8375]/40 pb-4">
             <p className="text-xs font-semibold text-[#7b5410]">
@@ -628,7 +628,7 @@ export function ArtworkStudioPanel({
                 </select>
               </div>
 
-              <div className="sm:col-span-2">
+              <div className="min-w-0 sm:col-span-2">
                 <label htmlFor="art-frame" className="block text-xs font-semibold text-[#181614]">
                   Gaya Bingkai 3D
                 </label>
@@ -645,10 +645,13 @@ export function ArtworkStudioPanel({
                 >
                   {FRAME_OPTIONS.map((opt) => (
                     <option key={opt.id} value={opt.id}>
-                      {opt.label} ({opt.desc})
+                      {opt.label}
                     </option>
                   ))}
                 </select>
+                <p className="mt-1 text-xs text-[#524b42]">
+                  {FRAME_OPTIONS.find((f) => f.id === draft.frameStyle)?.desc}
+                </p>
               </div>
             </div>
 

@@ -297,7 +297,14 @@ export function MuseumExperience({
         onStartTour={handleStartTour}
         onStepStop={handleStepStop}
         onOpenFloorPlan={() => setFloorPlanOpen(true)}
-        onToggleMode={() => setModeOverride(mode === '3d' ? '2d' : '3d')}
+        onToggleMode={() => {
+          if (mode === '3d') {
+            setModeOverride('2d');
+          } else {
+            setWebglLost(false);
+            setModeOverride('3d');
+          }
+        }}
         onToggleAmbient={() => setAmbientPausedOverride(!ambientPaused)}
         onInspectArtwork={handleSelectArtwork}
       />
@@ -340,7 +347,8 @@ export function MuseumExperience({
           fallbackReason={fallbackReason}
           onSelectArtwork={handleSelectArtwork}
           onSwitchTo3D={() => {
-            if (hasWebGL) {
+            setWebglLost(false);
+            if (webglSupported) {
               setModeOverride('3d');
             }
           }}

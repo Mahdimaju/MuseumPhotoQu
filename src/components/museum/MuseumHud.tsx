@@ -98,7 +98,7 @@ export function MuseumHud({
                 <button
                   type="button"
                   onClick={onOpenFloorPlan}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[#7b7468] bg-[#1e1c19] px-3 py-2 text-xs font-medium text-[#f5f1e8] transition-colors hover:border-[#d4a853] hover:text-[#d4a853] active:bg-[#2a2723] sm:text-sm"
+                  className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-[6px] border border-[#7b7468] bg-[#1e1c19] px-3 py-2 text-xs font-medium text-[#f5f1e8] transition-colors hover:border-[#d4a853] hover:text-[#d4a853] active:bg-[#2a2723] sm:text-sm"
                 >
                   <FloorPlanIcon className="h-4 w-4" />
                   <span className="hidden sm:inline">Denah</span>
@@ -109,10 +109,12 @@ export function MuseumHud({
                   onClick={onToggleAmbient}
                   aria-pressed={ambientPaused}
                   aria-label={ambientPaused ? 'Lanjutkan gerak partikel ambien' : 'Jeda gerak partikel ambien'}
-                  className="hidden min-h-[44px] items-center gap-1.5 rounded-[6px] border border-[#7b7468]/80 bg-[#1e1c19] px-3 py-2 text-xs font-medium text-[#c9c2b5] transition-colors hover:border-[#f5f1e8] hover:text-[#f5f1e8] active:bg-[#2a2723] lg:inline-flex"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[#7b7468]/80 bg-[#1e1c19] px-2.5 py-2 text-xs font-medium text-[#c9c2b5] transition-colors hover:border-[#f5f1e8] hover:text-[#f5f1e8] active:bg-[#2a2723] sm:px-3"
                 >
                   {ambientPaused ? <PlayIcon className="h-3.5 w-3.5" /> : <PauseIcon className="h-3.5 w-3.5" />}
-                  <span>{ambientPaused ? 'Putar Ambien' : 'Jeda Ambien'}</span>
+                  <span className="hidden md:inline">
+                    {ambientPaused ? 'Putar Ambien' : 'Jeda Ambien'}
+                  </span>
                 </button>
               </>
             )}
@@ -120,7 +122,7 @@ export function MuseumHud({
             <button
               type="button"
               onClick={onToggleMode}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[6px] border border-[#7b7468] bg-[#1e1c19] px-3 py-2 text-xs font-medium text-[#f5f1e8] transition-colors hover:border-[#d4a853] hover:text-[#d4a853] active:bg-[#2a2723] sm:text-sm"
+              className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-[6px] border border-[#7b7468] bg-[#1e1c19] px-3 py-2 text-xs font-medium text-[#f5f1e8] transition-colors hover:border-[#d4a853] hover:text-[#d4a853] active:bg-[#2a2723] sm:text-sm"
             >
               {mode === '3d' ? (
                 <>
@@ -139,7 +141,7 @@ export function MuseumHud({
 
             <Link
               href="/curator"
-              className="inline-flex min-h-[44px] items-center rounded-[6px] border border-[#7b7468]/70 px-3 py-2 text-xs font-medium text-[#c9c2b5] transition-colors hover:border-[#f5f1e8] hover:text-[#f5f1e8] active:bg-[#1e1c19] sm:text-sm"
+              className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-[6px] border border-[#7b7468]/70 px-3 py-2 text-xs font-medium text-[#c9c2b5] transition-colors hover:border-[#f5f1e8] hover:text-[#f5f1e8] active:bg-[#1e1c19] sm:text-sm"
             >
               Kurator
             </Link>

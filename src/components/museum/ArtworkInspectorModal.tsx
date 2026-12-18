@@ -107,10 +107,10 @@ export function ArtworkInspectorModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="inspector-artwork-title"
-        className="grid max-h-[92dvh] w-full max-w-6xl grid-cols-1 overflow-hidden rounded-[2px] border border-[#7b7468] bg-[#141311] shadow-2xl lg:grid-cols-[minmax(0,1.35fr)_minmax(340px,0.9fr)]"
+        className="grid max-h-[92dvh] w-full max-w-6xl grid-cols-1 overflow-y-auto rounded-[2px] border border-[#7b7468] bg-[#141311] shadow-2xl lg:grid-cols-[minmax(0,1.35fr)_minmax(340px,0.9fr)] lg:overflow-hidden"
       >
         {/* Left: High-Resolution Photograph Viewer */}
-        <div className="relative flex min-h-[300px] flex-col justify-between bg-[#0e0d0c] p-4 sm:p-6">
+        <div className="relative flex min-h-[300px] min-w-0 flex-col justify-between overflow-hidden bg-[#0e0d0c] p-4 sm:p-6">
           <div className="flex items-center justify-between gap-2">
             <span className="tabular-nums text-xs font-semibold text-[#d4a853]">
               {catalogCode}
@@ -149,7 +149,7 @@ export function ArtworkInspectorModal({
           </div>
 
           {/* Photo stage */}
-          <div className="my-3 flex flex-1 items-center justify-center overflow-auto">
+          <div className="my-3 flex h-[44dvh] min-h-[220px] flex-1 items-center justify-center overflow-auto rounded-[2px] bg-[#0a0908] p-2 lg:h-auto">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={artwork.imageUrl}
@@ -158,10 +158,12 @@ export function ArtworkInspectorModal({
               height={1000}
               style={{
                 aspectRatio: `${artwork.aspectRatio}`,
-                transform: zoomed ? 'scale(1.65)' : 'scale(1)',
-                transformOrigin: 'center center',
               }}
-              className="max-h-[58dvh] w-auto max-w-full rounded-[2px] border border-[#7b7468]/45 object-contain transition-transform duration-300 lg:max-h-[70dvh]"
+              className={
+                zoomed
+                  ? 'h-auto w-[155%] max-w-none rounded-[2px] border border-[#7b7468]/45 object-contain transition-all duration-300'
+                  : 'max-h-full w-auto max-w-full rounded-[2px] border border-[#7b7468]/45 object-contain transition-all duration-300'
+              }
             />
           </div>
 
@@ -189,7 +191,7 @@ export function ArtworkInspectorModal({
         </div>
 
         {/* Right: Tactile Archival Parchment Story Plaque */}
-        <div className="theme-parchment flex max-h-[46dvh] flex-col overflow-y-auto bg-[#f5f1e8] p-6 text-[#181614] sm:p-8 lg:max-h-[92dvh]">
+        <div className="theme-parchment flex min-w-0 flex-col bg-[#f5f1e8] p-6 text-[#181614] sm:p-8 lg:max-h-[92dvh] lg:overflow-y-auto">
           <div className="flex items-start justify-between gap-3 border-b border-[#8c8375]/45 pb-4">
             <div>
               <p className="tabular-nums text-xs font-semibold text-[#7b5410]">

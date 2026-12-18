@@ -164,13 +164,13 @@ export function ArtworkFrame3D({
     ctx.font = '600 18px sans-serif';
     ctx.fillText(placement.catalogCode, 18, 34);
     ctx.fillStyle = '#181614';
-    ctx.font = '600 22px Georgia, serif';
+    ctx.font = '600 19px Georgia, serif';
     const shortTitle =
-      artwork.title.length > 20 ? `${artwork.title.slice(0, 19)}...` : artwork.title;
-    ctx.fillText(shortTitle, 18, 68);
+      artwork.title.length > 22 ? `${artwork.title.slice(0, 21)}...` : artwork.title;
+    ctx.fillText(shortTitle, 18, 68, 220);
     ctx.fillStyle = '#524b42';
-    ctx.font = '400 16px sans-serif';
-    ctx.fillText(artwork.year, 18, 100);
+    ctx.font = '400 15px sans-serif';
+    ctx.fillText(artwork.year, 18, 98, 220);
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
@@ -307,6 +307,7 @@ export function ArtworkFrame3D({
           <planeGeometry args={[width, height]} />
           {activeTexture ? (
             <meshStandardMaterial
+              key="textured"
               map={activeTexture}
               roughness={0.48}
               metalness={0.03}
@@ -315,7 +316,7 @@ export function ArtworkFrame3D({
               emissiveIntensity={isActive || hovered ? 0.24 : 0.12}
             />
           ) : (
-            <meshStandardMaterial color="#2a2621" roughness={0.85} />
+            <meshStandardMaterial key="placeholder" color="#2a2621" roughness={0.85} />
           )}
         </mesh>
       </group>

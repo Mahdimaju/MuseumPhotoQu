@@ -166,7 +166,7 @@ export function CuratorShell({
       items: [
         {
           id: 'profile',
-          label: 'Profil & Pesan Client',
+          label: 'Profil & Pesan',
           count: unreadCount > 0 ? `${unreadCount} baru` : undefined,
           icon: InboxIcon,
         },

@@ -132,6 +132,16 @@ export function MuseumCanvas({
   onRailSample,
   onWebGLUnavailable,
 }: MuseumCanvasProps) {
+  const canvasElRef = useRef<HTMLCanvasElement | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   return (
     <div className="fixed inset-0 h-dvh w-full bg-[#141311]">
       <Canvas
@@ -145,7 +155,11 @@ export function MuseumCanvas({
         }}
         onCreated={({ gl }) => {
           const canvas = gl.domElement;
+          canvasElRef.current = canvas;
           const handleLost = (event: Event) => {
+            if (!mountedRef.current || !canvas.isConnected) {
+              return;
+            }
             event.preventDefault();
             onWebGLUnavailable();
           };
