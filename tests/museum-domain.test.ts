@@ -1,6 +1,9 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOM_PRESET_LIST, getRoomPreset } from '@/lib/museum/presets';
 import { createInitialMuseumData } from '@/lib/museum/seed';
+import { inspectImageBuffer } from '@/lib/storage/image-inspector';
 import {
   createInquirySchema,
   createRoomSchema,
@@ -52,8 +55,11 @@ describe('Museum domain, presets, validation, and seed', () => {
 
     for (const artwork of data.artworks) {
       expect(artwork.isSample).toBe(true);
-      expect(artwork.imageUrl).toMatch(/^\/samples\/room-[1-5]-art-[1-3]\.png$/);
-      expect(artwork.aspectRatio).toBeGreaterThan(0.5);
+      expect(artwork.imageUrl).toMatch(/^\/samples\/room-[1-5]-art-[1-3]\.jpg$/);
+      const diskPath = path.join(process.cwd(), 'public', artwork.imageUrl);
+      expect(fs.existsSync(diskPath)).toBe(true);
+      const inspected = inspectImageBuffer(fs.readFileSync(diskPath));
+      expect(Math.abs(inspected.aspectRatio - artwork.aspectRatio)).toBeLessThan(0.02);
       expect(artwork.title).not.toContain('—');
       expect(artwork.plaqueTeaser).not.toContain('—');
       expect(artwork.story).not.toContain('—');
