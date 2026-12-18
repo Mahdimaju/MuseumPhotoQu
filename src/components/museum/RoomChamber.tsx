@@ -854,6 +854,8 @@ export function RoomChamber({
     isRotunda,
     rotundaRadius,
     rotundaApothem,
+    leftPilasterZs,
+    rightPilasterZs,
     artworks,
   } = roomLayout;
 
@@ -923,12 +925,12 @@ export function RoomChamber({
                   <boxGeometry args={[rotundaFacetWidth, height, 0.32]} />
                   <meshStandardMaterial color={wallColor} roughness={0.85} />
                 </mesh>
-                <mesh position={[0, 0.55, 0.17]}>
-                  <boxGeometry args={[rotundaFacetWidth, 1.1, 0.08]} />
+                <mesh position={[0, 0.55, 0.165]}>
+                  <boxGeometry args={[rotundaFacetWidth, 1.1, 0.03]} />
                   <meshStandardMaterial color={preset.floorColor} roughness={0.78} />
                 </mesh>
-                <mesh position={[0, 1.12, 0.2]}>
-                  <boxGeometry args={[rotundaFacetWidth, 0.07, 0.08]} />
+                <mesh position={[0, 1.12, 0.175]}>
+                  <boxGeometry args={[rotundaFacetWidth, 0.06, 0.04]} />
                   <meshStandardMaterial color={preset.trimColor} metalness={0.74} roughness={0.34} />
                 </mesh>
               </group>
@@ -995,10 +997,11 @@ export function RoomChamber({
           {/* Preset-specific architectural details */}
           {preset.architectureKind === 'vaulted-atrium' && (
             <group>
+              {/* Overhead ceiling ribs & skylight louvers (always clear of artworks) */}
               {Array.from({ length: ribCount }, (_, i) => {
                 const zOff = -length / 2 + ((i + 0.5) / ribCount) * length;
                 return (
-                  <group key={`atrium-rib-${i}`} position={[0, 0, zOff]}>
+                  <group key={`atrium-ceiling-${i}`} position={[0, 0, zOff]}>
                     <mesh position={[0, height - 0.16, 0]}>
                       <boxGeometry args={[width - 0.4, 0.24, 0.28]} />
                       <meshStandardMaterial color={preset.trimColor} roughness={0.62} />
@@ -1007,41 +1010,50 @@ export function RoomChamber({
                       <planeGeometry args={[width * 0.42, 1.4]} />
                       <meshBasicMaterial color="#fff3dc" transparent opacity={0.28} />
                     </mesh>
-                    <mesh position={[-width / 2 + 0.12, height / 2, 0]}>
-                      <boxGeometry args={[0.24, height, 0.34]} />
-                      <meshStandardMaterial color={preset.ceilingColor} roughness={0.85} />
-                    </mesh>
-                    <mesh position={[width / 2 - 0.12, height / 2, 0]}>
-                      <boxGeometry args={[0.24, height, 0.34]} />
-                      <meshStandardMaterial color={preset.ceilingColor} roughness={0.85} />
-                    </mesh>
                   </group>
                 );
               })}
+              {/* Collision-free left & right wall pilasters */}
+              {leftPilasterZs.map((zOff, i) => (
+                <mesh key={`atrium-pil-l-${i}`} position={[-width / 2 + 0.12, height / 2, zOff]}>
+                  <boxGeometry args={[0.24, height, 0.34]} />
+                  <meshStandardMaterial color={preset.ceilingColor} roughness={0.85} />
+                </mesh>
+              ))}
+              {rightPilasterZs.map((zOff, i) => (
+                <mesh key={`atrium-pil-r-${i}`} position={[width / 2 - 0.12, height / 2, zOff]}>
+                  <boxGeometry args={[0.24, height, 0.34]} />
+                  <meshStandardMaterial color={preset.ceilingColor} roughness={0.85} />
+                </mesh>
+              ))}
             </group>
           )}
 
           {preset.architectureKind === 'ribbed-corridor' && (
             <group>
+              {/* Overhead industrial beams (always clear of artworks) */}
               {Array.from({ length: ribCount }, (_, i) => {
                 const zOff = -length / 2 + ((i + 0.5) / ribCount) * length;
                 return (
-                  <group key={`noir-rib-${i}`} position={[0, 0, zOff]}>
-                    <mesh position={[0, height - 0.18, 0]}>
-                      <boxGeometry args={[width, 0.34, 0.36]} />
-                      <meshStandardMaterial color="#101217" roughness={0.75} metalness={0.35} />
-                    </mesh>
-                    <mesh position={[-width / 2 + 0.16, height / 2, 0]}>
-                      <boxGeometry args={[0.32, height, 0.36]} />
-                      <meshStandardMaterial color="#14171d" roughness={0.75} metalness={0.3} />
-                    </mesh>
-                    <mesh position={[width / 2 - 0.16, height / 2, 0]}>
-                      <boxGeometry args={[0.32, height, 0.36]} />
-                      <meshStandardMaterial color="#14171d" roughness={0.75} metalness={0.3} />
-                    </mesh>
-                  </group>
+                  <mesh key={`noir-beam-${i}`} position={[0, height - 0.18, zOff]}>
+                    <boxGeometry args={[width, 0.34, 0.36]} />
+                    <meshStandardMaterial color="#101217" roughness={0.75} metalness={0.35} />
+                  </mesh>
                 );
               })}
+              {/* Collision-free left & right industrial wall pilasters */}
+              {leftPilasterZs.map((zOff, i) => (
+                <mesh key={`noir-pil-l-${i}`} position={[-width / 2 + 0.14, height / 2, zOff]}>
+                  <boxGeometry args={[0.28, height, 0.34]} />
+                  <meshStandardMaterial color="#14171d" roughness={0.75} metalness={0.3} />
+                </mesh>
+              ))}
+              {rightPilasterZs.map((zOff, i) => (
+                <mesh key={`noir-pil-r-${i}`} position={[width / 2 - 0.14, height / 2, zOff]}>
+                  <boxGeometry args={[0.28, height, 0.34]} />
+                  <meshStandardMaterial color="#14171d" roughness={0.75} metalness={0.3} />
+                </mesh>
+              ))}
               <mesh position={[-width * 0.22, height - 0.45, 0]}>
                 <boxGeometry args={[0.08, 0.08, length - 1.5]} />
                 <meshStandardMaterial color="#3c424d" metalness={0.7} roughness={0.35} />
@@ -1057,16 +1069,16 @@ export function RoomChamber({
             <group>
               {[-1, 1].map((side) => (
                 <group key={`salon-side-${side}`}>
-                  <mesh position={[side * (width / 2 - 0.05), 0.55, 0]}>
-                    <boxGeometry args={[0.1, 1.1, length]} />
+                  <mesh position={[side * (width / 2 - 0.02), 0.55, 0]}>
+                    <boxGeometry args={[0.04, 1.1, length]} />
                     <meshStandardMaterial color="#241918" roughness={0.75} />
                   </mesh>
-                  <mesh position={[side * (width / 2 - 0.08), 1.12, 0]}>
-                    <boxGeometry args={[0.12, 0.07, length]} />
+                  <mesh position={[side * (width / 2 - 0.03), 1.12, 0]}>
+                    <boxGeometry args={[0.05, 0.06, length]} />
                     <meshStandardMaterial color={preset.trimColor} metalness={0.72} roughness={0.34} />
                   </mesh>
-                  <mesh position={[side * (width / 2 - 0.06), height - 0.85, 0]}>
-                    <boxGeometry args={[0.06, 0.06, length]} />
+                  <mesh position={[side * (width / 2 - 0.03), height - 0.85, 0]}>
+                    <boxGeometry args={[0.05, 0.06, length]} />
                     <meshStandardMaterial color={preset.trimColor} metalness={0.78} roughness={0.3} />
                   </mesh>
                 </group>

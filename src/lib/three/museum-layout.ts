@@ -79,6 +79,8 @@ export interface RoomLayout3D {
   isRotunda: boolean;
   rotundaRadius?: number;
   rotundaApothem?: number;
+  leftPilasterZs: number[];
+  rightPilasterZs: number[];
   artworks: ArtworkPlacement3D[];
   tStart: number;
   tEnd: number;
@@ -199,6 +201,51 @@ function getRoomBaseDimensions(
     height: 6.6,
     length: Math.max(17, 8 + artworkCount * 4.4),
   };
+}
+
+function computeClearWallPilasters(
+  centerZ: number,
+  length: number,
+  wallArtworks: ArtworkPlacement3D[],
+): number[] {
+  const halfLen = length / 2;
+  const pilasterHalfThickness = 0.2;
+  const clearanceMargin = 0.5;
+  const frameAndPlaquePad = 0.72; // covers max mat + frame border + adjacent wall plaque
+
+  const blockedIntervals = wallArtworks.map((art) => {
+    const localZ = art.position[2] - centerZ;
+    const halfSpan =
+      art.width / 2 + frameAndPlaquePad + clearanceMargin + pilasterHalfThickness;
+    return { min: localZ - halfSpan, max: localZ + halfSpan };
+  });
+
+  const isClear = (localZ: number) =>
+    localZ >= -halfLen + 0.45 &&
+    localZ <= halfLen - 0.45 &&
+    blockedIntervals.every((b) => localZ < b.min || localZ > b.max);
+
+  // Build architectural candidate positions: corners, regular ceiling-rib bays, and midpoints between wall artworks
+  const ribCount = Math.max(4, Math.floor(length / 4.2));
+  const candidates: number[] = [-halfLen + 0.55, halfLen - 0.55];
+  for (let i = 0; i < ribCount; i++) {
+    candidates.push(-halfLen + ((i + 0.5) / ribCount) * length);
+  }
+  const sortedArts = [...wallArtworks].sort((a, b) => a.position[2] - b.position[2]);
+  for (let i = 0; i < sortedArts.length - 1; i++) {
+    const mid = (sortedArts[i].position[2] + sortedArts[i + 1].position[2]) / 2 - centerZ;
+    candidates.push(mid);
+  }
+
+  candidates.sort((a, b) => a - b);
+
+  const selected: number[] = [];
+  for (const z of candidates) {
+    if (!isClear(z)) continue;
+    if (selected.some((existing) => Math.abs(existing - z) < 2.1)) continue;
+    selected.push(Number(z.toFixed(3)));
+  }
+  return selected;
 }
 
 const ROOM_X_OFFSETS = [0, 2.3, -2.1, 2.2, -1.2, 2.0, -1.9, 1.7, -1.3, 0];
@@ -473,6 +520,19 @@ export function buildMuseumLayout(rooms: ExhibitionRoom[]): MuseumWorldLayout {
       weight: 0.72,
     });
 
+    const leftWallArts = isRotunda
+      ? []
+      : placedArtworks.filter((a) => a.rotationY > 0.5);
+    const rightWallArts = isRotunda
+      ? []
+      : placedArtworks.filter((a) => a.rotationY < -0.5);
+    const leftPilasterZs = isRotunda
+      ? []
+      : computeClearWallPilasters(centerZ, dims.length, leftWallArts);
+    const rightPilasterZs = isRotunda
+      ? []
+      : computeClearWallPilasters(centerZ, dims.length, rightWallArts);
+
     roomLayouts.push({
       room: exhibitionRoom,
       index: roomIdx,
@@ -494,6 +554,8 @@ export function buildMuseumLayout(rooms: ExhibitionRoom[]): MuseumWorldLayout {
       isRotunda,
       rotundaRadius: dims.rotundaRadius,
       rotundaApothem: dims.rotundaApothem,
+      leftPilasterZs,
+      rightPilasterZs,
       artworks: placedArtworks,
       tStart: entryStopIdx,
       tEnd: rawStops.length - 1,

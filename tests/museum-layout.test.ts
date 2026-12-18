@@ -83,6 +83,27 @@ describe('3D procedural museum layout and camera scroll rail', () => {
     );
     for (const rl of layout.rooms) {
       expect(rl.height).toBeGreaterThan(CORRIDOR_CEILING_HEIGHT);
+      // Every wall pilaster must remain strictly clear of every artwork frame & plaque on that wall
+      if (!rl.isRotunda) {
+        const leftArts = rl.artworks.filter((a) => a.rotationY > 0.5);
+        const rightArts = rl.artworks.filter((a) => a.rotationY < -0.5);
+        for (const zOff of rl.leftPilasterZs) {
+          const pilZ = rl.center[2] + zOff;
+          for (const art of leftArts) {
+            expect(Math.abs(pilZ - art.position[2])).toBeGreaterThan(
+              art.width / 2 + 0.7,
+            );
+          }
+        }
+        for (const zOff of rl.rightPilasterZs) {
+          const pilZ = rl.center[2] + zOff;
+          for (const art of rightArts) {
+            expect(Math.abs(pilZ - art.position[2])).toBeGreaterThan(
+              art.width / 2 + 0.7,
+            );
+          }
+        }
+      }
     }
 
     // Every room artwork has valid physical dimensions and non-overlapping spacing
@@ -122,6 +143,30 @@ describe('3D procedural museum layout and camera scroll rail', () => {
           placed[i].position[2] - placed[j].position[2],
         );
         expect(dist).toBeGreaterThan(1.0);
+      }
+    }
+
+    // Also verify 12 artworks in noir-industrial never collide with any wall pilaster
+    const noirRoom = toExhibitionRooms()[1];
+    const twelveNoir = Array.from({ length: MAX_ARTWORKS_PER_ROOM }, (_, idx) => ({
+      ...noirRoom.artworks[0],
+      id: `art-noir-${idx}`,
+      order: idx,
+      wallPlacement: 'auto' as const,
+      displayScale: idx % 3 === 0 ? ('centerpiece' as const) : ('standard' as const),
+    }));
+    const noirLayout = buildMuseumLayout([{ ...noirRoom, artworks: twelveNoir }]);
+    const rl = noirLayout.rooms[0];
+    for (const zOff of rl.leftPilasterZs) {
+      const pilZ = rl.center[2] + zOff;
+      for (const art of rl.artworks.filter((a) => a.rotationY > 0.5)) {
+        expect(Math.abs(pilZ - art.position[2])).toBeGreaterThan(art.width / 2 + 0.7);
+      }
+    }
+    for (const zOff of rl.rightPilasterZs) {
+      const pilZ = rl.center[2] + zOff;
+      for (const art of rl.artworks.filter((a) => a.rotationY < -0.5)) {
+        expect(Math.abs(pilZ - art.position[2])).toBeGreaterThan(art.width / 2 + 0.7);
       }
     }
   });
