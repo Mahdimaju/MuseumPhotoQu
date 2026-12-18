@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+:root {
+  /* Core museum palette (WCAG AA verified) */
+  --surface-obsidian: #141311;
+  --surface-obsidian-elevated: #1e1c19;
+  --ink-ivory: #f5f1e8;
+  --ink-limestone: #c9c2b5;
+
+  --surface-parchment: #f5f1e8;
+  --surface-parchment-alt: #eae3d5;
+  --ink-charcoal: #181614;
+  --ink-umber: #524b42;
+
+  --accent-brass: #d4a853;
+  --accent-brass-dark: #7b5410;
+
+  --border-dark: #7b7468;
+  --border-light: #8c8375;
+
+  --status-error-light: #a32620;
+  --status-error-dark: #f28b82;
+  --status-success-light: #1e603b;
+  --status-success-dark: #8dd4a5;
+
+  /* Archival radii */
+  --radius-plaque: 2px;
+  --radius-control: 6px;
+}
+
+@layer base {
+  html {
+    background-color: var(--surface-obsidian);
+    color: var(--ink-ivory);
+    font-family: var(--font-sans), system-ui, sans-serif;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display), Georgia, serif;
+  }
+
+  /* Pointer cursor base layer (Antislop R-39) */
+  a[href],
+  button,
+  summary,
+  select,
+  label[for],
+  label:has(> input[type="checkbox"], > input[type="radio"]),
+  [role="button"],
+  [role="link"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="switch"],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"],
+  input[type="submit"],
+  input[type="button"],
+  input[type="reset"],
+  input[type="range"],
+  input[type="color"] {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* Visible high-contrast focus indicator (Antislop R-32) */
+  :focus-visible {
+    outline: 2px solid var(--accent-brass);
+    outline-offset: 2px;
+  }
+
+  .theme-parchment :focus-visible {
+    outline: 2px solid var(--accent-brass-dark);
+    outline-offset: 2px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 200;
+  padding: 10px 16px;
+  background-color: var(--accent-brass);
+  color: var(--surface-obsidian);
+  font-weight: 600;
+  border-radius: var(--radius-control);
+  text-decoration: none;
+  transition: top 140ms ease;
+}
+
+.skip-link:focus {
+  top: 16px;
+}
+
+.archival-rule {
+  display: inline-block;
+  width: 28px;
+  height: 1px;
+  background-color: currentColor;
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
