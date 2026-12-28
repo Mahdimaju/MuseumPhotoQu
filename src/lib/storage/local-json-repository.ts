@@ -23,19 +23,8 @@ import type {
   UpdateRoomInput,
 } from './interfaces';
 
-export class CapacityError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'CapacityError';
-  }
-}
-
-export class NotFoundError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'NotFoundError';
-  }
-}
+import { CapacityError, NotFoundError } from './errors';
+export { CapacityError, NotFoundError };
 
 function toPublicSettings(settings: MuseumSettings): PublicMuseumSettings {
   const { curatorPinHash: _hidden, ...publicSettings } = settings;

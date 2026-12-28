@@ -83,9 +83,16 @@ export interface StoredImageInfo {
   aspectRatio: number;
 }
 
+export interface SignedUploadInstruction {
+  signedUrl: string;
+  token: string;
+  path: string;
+  publicUrl: string;
+}
+
 /**
  * Cloud-ready persistence contract.
- * Swap LocalJsonRepository with a Supabase/Postgres implementation without changing API or UI code.
+ * Supports LocalJsonRepository for offline/dev and SupabaseMuseumRepository for cloud deployments.
  */
 export interface MuseumRepository {
   getExhibition(): Promise<ExhibitionPayload>;
@@ -111,10 +118,14 @@ export interface MuseumRepository {
 
 /**
  * Cloud-ready media storage contract.
- * Swap LocalFileMediaStorage with Supabase Storage or S3 later.
+ * Supports LocalFileMediaStorage and SupabaseMediaStorage.
  */
 export interface MediaStorage {
   saveImage(buffer: Buffer, originalName?: string): Promise<StoredImageInfo>;
   readImage(filename: string): Promise<{ buffer: Buffer; contentType: string } | null>;
   deleteImage(imageUrl: string): Promise<void>;
+  createSignedUpload?(
+    mimeType: string,
+    sizeBytes: number,
+  ): Promise<SignedUploadInstruction>;
 }
