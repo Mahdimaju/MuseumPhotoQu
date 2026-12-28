@@ -8,6 +8,7 @@ import type {
   PublicMuseumSettings,
   Room,
 } from '@/lib/museum/types';
+import type { ActiveStorageMode } from '@/lib/storage';
 import {
   ArchwayIcon,
   CloseIcon,
@@ -33,12 +34,14 @@ interface CuratorShellProps {
   initialAuthenticated: boolean;
   initialMuseumName: string;
   initialData: CuratorSnapshot | null;
+  storageMode: ActiveStorageMode;
 }
 
 export function CuratorShell({
   initialAuthenticated,
   initialMuseumName,
   initialData,
+  storageMode,
 }: CuratorShellProps) {
   const [authenticated, setAuthenticated] = useState(initialAuthenticated);
   const [data, setData] = useState<CuratorSnapshot | null>(initialData);
@@ -70,7 +73,7 @@ export function CuratorShell({
       }
 
       if (!roomsRes.ok || !settingsRes.ok || !inquiriesRes.ok) {
-        setLoadError('Gagal memuat data pameran dari server lokal.');
+        setLoadError('Gagal memuat data pameran dari server.');
         return;
       }
 
@@ -87,7 +90,7 @@ export function CuratorShell({
         inquiries: inquiriesJson.inquiries,
       });
     } catch {
-      setLoadError('Koneksi ke server lokal terputus. Coba muat ulang.');
+      setLoadError('Koneksi ke server terputus. Coba muat ulang.');
     } finally {
       setLoading(false);
     }
@@ -237,6 +240,13 @@ export function CuratorShell({
     );
   }
 
+  const storageBadgeLabel =
+    storageMode === 'supabase'
+      ? 'Cloud Supabase Aktif'
+      : storageMode === 'vercel-ephemeral'
+        ? 'Pratinjau Sementara'
+        : 'Penyimpanan Lokal';
+
   return (
     <div className="theme-parchment min-h-dvh bg-[#f5f1e8] text-[#181614]">
       <div className="flex min-h-dvh">
@@ -273,6 +283,19 @@ export function CuratorShell({
           </div>
 
           <div className="space-y-2 border-t border-[#8c8375]/45 pt-4">
+            {!sidebarCollapsed && (
+              <p
+                className={`rounded-[4px] border px-2.5 py-1.5 text-center text-[11px] font-semibold ${
+                  storageMode === 'supabase'
+                    ? 'border-[#1e603b]/40 bg-[#f5f1e8] text-[#1e603b]'
+                    : storageMode === 'vercel-ephemeral'
+                      ? 'border-[#a32620]/40 bg-[#f5f1e8] text-[#a32620]'
+                      : 'border-[#8c8375]/60 bg-[#f5f1e8] text-[#524b42]'
+                }`}
+              >
+                {storageBadgeLabel}
+              </p>
+            )}
             <Link
               href="/"
               className="flex min-h-[44px] items-center justify-center rounded-[6px] bg-[#181614] px-3 py-2 text-xs font-semibold text-[#f5f1e8] hover:bg-[#322d27]"
@@ -381,6 +404,20 @@ export function CuratorShell({
           </header>
 
           <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-6 lg:p-8">
+            {storageMode === 'vercel-ephemeral' && (
+              <div
+                role="status"
+                className="mb-5 rounded-[6px] border border-[#7b5410] bg-[#eae3d5] px-4 py-3 text-sm text-[#181614]"
+              >
+                <p className="font-semibold text-[#7b5410]">
+                  Penyimpanan cloud Supabase belum tersambung penuh.
+                </p>
+                <p className="mt-1 text-xs text-[#524b42]">
+                  Tambahkan variabel SUPABASE_SERVICE_ROLE_KEY di pengaturan Environment Variables Vercel lalu redeploy agar unggahan foto dan perubahan ruangan tersimpan permanen.
+                </p>
+              </div>
+            )}
+
             {/* Live status announcement */}
             <div aria-live="polite" aria-atomic="true">
               {notice && (

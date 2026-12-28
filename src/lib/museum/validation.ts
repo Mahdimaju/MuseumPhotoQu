@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { MAX_UPLOAD_BYTES } from '@/lib/museum/types';
+import { isSupabasePublicMediaUrl } from '@/lib/storage/supabase-client';
 
 const hexColorSchema = z
   .string()
@@ -80,8 +82,11 @@ export const createArtworkSchema = z.object({
     .string()
     .trim()
     .refine(
-      (url) => url.startsWith('/api/media/') || url.startsWith('/samples/'),
-      'URL gambar harus berasal dari unggahan lokal atau aset sampel museum.',
+      (url) =>
+        url.startsWith('/api/media/') ||
+        url.startsWith('/samples/') ||
+        isSupabasePublicMediaUrl(url),
+      'URL gambar harus berasal dari unggahan museum, penyimpanan Supabase, atau aset sampel.',
     ),
   aspectRatio: z.number().finite().min(0.35).max(3.2).default(1.5),
   frameStyle: frameStyleSchema.default('brass-classic'),
@@ -135,6 +140,17 @@ export const createInquirySchema = z.object({
   email: z.string().trim().email('Masukkan alamat email yang valid, misalnya nama@domain.com.'),
   projectType: z.string().trim().min(2, 'Pilih atau tuliskan jenis kebutuhan pemotretan.').max(80),
   message: z.string().trim().min(10, 'Ceritakan sedikit rencana atau kebutuhan foto kamu (minimal 10 karakter).').max(2000),
+});
+
+export const signUploadSchema = z.object({
+  mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'image/avif'], {
+    message: 'Format file tidak didukung. Unggah foto dalam format JPEG, PNG, WebP, atau AVIF.',
+  }),
+  sizeBytes: z
+    .number()
+    .int()
+    .positive('Berkas foto kosong atau tidak terbaca.')
+    .max(MAX_UPLOAD_BYTES, 'Ukuran foto maksimal 10 MB.'),
 });
 
 export function slugifyRoomTitle(title: string): string {

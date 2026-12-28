@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import { CURATOR_COOKIE_NAME, verifySessionToken } from '@/lib/auth/curator-auth';
 import { InvalidImageError } from '@/lib/storage/image-inspector';
-import { CapacityError, NotFoundError } from '@/lib/storage/local-json-repository';
+import { CapacityError, NotFoundError } from '@/lib/storage/errors';
 
 export function isRequestAuthenticated(request: NextRequest): boolean {
   const token = request.cookies.get(CURATOR_COOKIE_NAME)?.value;
@@ -42,7 +42,7 @@ export function handleApiError(error: unknown): NextResponse {
   }
   console.error('[MuseumPhotoQu API Error]', error);
   return NextResponse.json(
-    { error: 'Terjadi kesalahan pada server lokal. Silakan coba beberapa saat lagi.' },
+    { error: 'Terjadi kesalahan pada server. Silakan coba beberapa saat lagi.' },
     { status: 500 },
   );
 }

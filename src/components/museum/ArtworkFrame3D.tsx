@@ -97,6 +97,7 @@ export function ArtworkFrame3D({
 
     let cancelled = false;
     const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin('anonymous');
     let loadedTex: THREE.Texture | null = null;
 
     loader.load(

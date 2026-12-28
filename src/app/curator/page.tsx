@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { CURATOR_COOKIE_NAME, verifySessionToken } from '@/lib/auth/curator-auth';
-import { getMuseumRepository } from '@/lib/storage';
+import { getActiveStorageMode, getMuseumRepository } from '@/lib/storage';
 import { CuratorShell } from '@/components/curator/CuratorShell';
 
 export const dynamic = 'force-dynamic';
@@ -11,6 +11,7 @@ export default async function CuratorPage() {
   const isAuthenticated = verifySessionToken(token);
 
   const repo = getMuseumRepository();
+  const storageMode = getActiveStorageMode();
   const exhibition = await repo.getExhibition();
 
   if (!isAuthenticated) {
@@ -19,6 +20,7 @@ export default async function CuratorPage() {
         initialAuthenticated={false}
         initialMuseumName={exhibition.settings.museumName}
         initialData={null}
+        storageMode={storageMode}
       />
     );
   }
@@ -31,6 +33,7 @@ export default async function CuratorPage() {
     <CuratorShell
       initialAuthenticated={true}
       initialMuseumName={publicSettings.museumName}
+      storageMode={storageMode}
       initialData={{
         settings: publicSettings,
         rooms: all.rooms,

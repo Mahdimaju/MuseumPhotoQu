@@ -4,6 +4,7 @@ import { useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } fr
 import Link from 'next/link';
 import {
   MAX_ARTWORKS_PER_ROOM,
+  MAX_UPLOAD_BYTES,
   type Artwork,
   type DisplayScale,
   type FrameStyle,
@@ -61,6 +62,60 @@ const PLACEMENT_OPTIONS: Array<{ id: WallPlacement; label: string }> = [
   { id: 'right', label: 'Dinding Kanan' },
   { id: 'center', label: 'Dinding Tengah / Monolit' },
 ];
+
+const ALLOWED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+]);
+
+function resolveImageMimeType(file: File): string {
+  if (file.type && ALLOWED_MIME_TYPES.has(file.type.toLowerCase())) {
+    return file.type.toLowerCase();
+  }
+  const lower = file.name.toLowerCase();
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.avif')) return 'image/avif';
+  return '';
+}
+
+function clampAspectRatio(width: number, height: number): number {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return 1.5;
+  }
+  const raw = width / height;
+  return Math.round(Math.min(3.2, Math.max(0.35, raw)) * 1000) / 1000;
+}
+
+async function measureImageAspectRatio(file: File): Promise<number> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const ratio = clampAspectRatio(bitmap.width, bitmap.height);
+      bitmap.close();
+      return ratio;
+    } catch {
+      // Fall back to HTMLImageElement below
+    }
+  }
+  return new Promise<number>((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const ratio = clampAspectRatio(img.naturalWidth, img.naturalHeight);
+      URL.revokeObjectURL(objectUrl);
+      resolve(ratio);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(1.5);
+    };
+    img.src = objectUrl;
+  });
+}
 
 function emptyDraft(roomId: string): ArtworkDraft {
   return {
@@ -170,9 +225,56 @@ export function ArtworkStudioPanel({
   }
 
   async function uploadFile(file: File) {
+    const resolvedMimeType = resolveImageMimeType(file);
+    if (!resolvedMimeType) {
+      setError('Format file tidak didukung. Unggah foto dalam format JPEG, PNG, WebP, atau AVIF.');
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setError('Ukuran foto maksimal 10 MB.');
+      return;
+    }
+
     setUploading(true);
     setError('');
     try {
+      const signRes = await fetch('/api/upload/sign', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mimeType: resolvedMimeType,
+          sizeBytes: file.size,
+        }),
+      });
+      const signData = await signRes.json();
+      if (!signRes.ok) {
+        setError(signData.error || 'Gagal menyiapkan proses unggah foto.');
+        return;
+      }
+
+      if (signData.mode === 'supabase-signed' && typeof signData.signedUrl === 'string') {
+        const aspectRatio = await measureImageAspectRatio(file);
+        const putRes = await fetch(signData.signedUrl, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': resolvedMimeType,
+            'x-upsert': 'false',
+            'cache-control': 'max-age=31536000',
+          },
+          body: file,
+        });
+        if (!putRes.ok) {
+          setError('Gagal mengirim foto ke penyimpanan cloud Supabase. Coba ulangi beberapa saat lagi.');
+          return;
+        }
+        setDraft((d) => ({
+          ...d,
+          imageUrl: signData.publicUrl,
+          aspectRatio,
+        }));
+        return;
+      }
+
       const formData = new FormData();
       formData.append('file', file);
       const res = await fetch('/api/upload', {
@@ -190,7 +292,7 @@ export function ArtworkStudioPanel({
         aspectRatio: data.aspectRatio,
       }));
     } catch {
-      setError('Gagal mengunggah berkas foto ke server lokal.');
+      setError('Gagal mengunggah berkas foto ke server.');
     } finally {
       setUploading(false);
       if (fileInputRef.current) {
@@ -271,7 +373,7 @@ export function ArtworkStudioPanel({
           : `Perubahan pada "${saved.title}" sudah disimpan.`,
       );
     } catch {
-      setError('Gagal terhubung ke server lokal saat menyimpan karya.');
+      setError('Gagal terhubung ke server saat menyimpan karya.');
     } finally {
       setSaving(false);
     }
@@ -301,7 +403,7 @@ export function ArtworkStudioPanel({
       }
       await onDataChanged(`Urutan karya "${moved.title}" diperbarui.`);
     } catch {
-      setError('Gagal menghubungi server lokal saat mengubah urutan.');
+      setError('Gagal menghubungi server saat mengubah urutan.');
     }
   }
 
@@ -325,7 +427,7 @@ export function ArtworkStudioPanel({
       }
       await onDataChanged(`Karya "${art.title}" telah diturunkan dari ruangan.`);
     } catch {
-      setError('Gagal menghubungi server lokal saat menghapus karya.');
+      setError('Gagal menghubungi server saat menghapus karya.');
     } finally {
       setSaving(false);
     }
