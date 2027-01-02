@@ -65,26 +65,26 @@ export function MuseumHud({
     <>
       {/* Top Museum Bar (solid high-contrast obsidian scrim over 3D world) */}
       <header className="fixed inset-x-0 top-0 z-30 border-b border-[#7b7468]/45 bg-[#141311]/95 text-[#f5f1e8]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-2.5">
           {/* Brand Wordmark + Live Location */}
-          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-4">
             <button
               type="button"
               onClick={() => onStepStop(-1)}
-              className="group flex min-h-[44px] items-center gap-2.5 text-left"
+              className="group flex min-h-[44px] min-w-0 max-w-full items-center gap-2.5 text-left sm:shrink-0"
               aria-label={`${settings.museumName}, kembali ke awal pameran`}
             >
               <span
-                className="hidden h-5 w-[2px] bg-[#d4a853] sm:inline-block"
+                className="hidden h-5 w-[2px] shrink-0 bg-[#d4a853] sm:inline-block"
                 aria-hidden="true"
               />
-              <span className="font-display text-lg font-semibold tracking-tight text-[#f5f1e8] sm:text-xl">
+              <span className="truncate font-display text-base font-semibold tracking-tight text-[#f5f1e8] sm:text-xl">
                 {settings.museumName}
               </span>
             </button>
 
-            <div className="hidden h-4 w-px bg-[#7b7468]/60 md:block" aria-hidden="true" />
-            <div className="hidden min-w-0 md:block">
+            <div className="hidden h-4 w-px shrink-0 bg-[#7b7468]/60 lg:block" aria-hidden="true" />
+            <div className="hidden min-w-0 lg:block">
               <p className="truncate text-xs font-medium text-[#c9c2b5]">
                 {locationLabel}
               </p>
@@ -92,16 +92,20 @@ export function MuseumHud({
           </div>
 
           {/* Right Controls */}
-          <nav aria-label="Navigasi museum" className="flex items-center gap-1.5 sm:gap-2">
+          <nav
+            aria-label="Navigasi museum"
+            className="flex shrink-0 items-center gap-1.5 sm:gap-2"
+          >
             {mode === '3d' && (
               <>
+                {/* On mobile (< sm), Denah lives in the bottom thumb bar so the top bar stays uncluttered */}
                 <button
                   type="button"
                   onClick={onOpenFloorPlan}
-                  className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-[6px] border border-[#7b7468] bg-[#1e1c19] px-3 py-2 text-xs font-medium text-[#f5f1e8] transition-colors hover:border-[#d4a853] hover:text-[#d4a853] active:bg-[#2a2723] sm:text-sm"
+                  className="hidden min-h-[44px] items-center gap-2 whitespace-nowrap rounded-[6px] border border-[#7b7468] bg-[#1e1c19] px-3 py-2 text-xs font-medium text-[#f5f1e8] transition-colors hover:border-[#d4a853] hover:text-[#d4a853] active:bg-[#2a2723] sm:inline-flex sm:text-sm"
                 >
                   <FloorPlanIcon className="h-4 w-4" />
-                  <span className="hidden sm:inline">Denah</span>
+                  <span>Denah</span>
                 </button>
 
                 <button
@@ -112,7 +116,7 @@ export function MuseumHud({
                   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[#7b7468]/80 bg-[#1e1c19] px-2.5 py-2 text-xs font-medium text-[#c9c2b5] transition-colors hover:border-[#f5f1e8] hover:text-[#f5f1e8] active:bg-[#2a2723] sm:px-3"
                 >
                   {ambientPaused ? <PlayIcon className="h-3.5 w-3.5" /> : <PauseIcon className="h-3.5 w-3.5" />}
-                  <span className="hidden md:inline">
+                  <span className="hidden lg:inline">
                     {ambientPaused ? 'Putar Ambien' : 'Jeda Ambien'}
                   </span>
                 </button>
@@ -122,7 +126,7 @@ export function MuseumHud({
             <button
               type="button"
               onClick={onToggleMode}
-              className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-[6px] border border-[#7b7468] bg-[#1e1c19] px-3 py-2 text-xs font-medium text-[#f5f1e8] transition-colors hover:border-[#d4a853] hover:text-[#d4a853] active:bg-[#2a2723] sm:text-sm"
+              className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[#7b7468] bg-[#1e1c19] px-2.5 py-2 text-xs font-medium text-[#f5f1e8] transition-colors hover:border-[#d4a853] hover:text-[#d4a853] active:bg-[#2a2723] sm:gap-2 sm:px-3 sm:text-sm"
             >
               {mode === '3d' ? (
                 <>
@@ -141,7 +145,7 @@ export function MuseumHud({
 
             <Link
               href="/curator"
-              className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-[6px] border border-[#7b7468]/70 px-3 py-2 text-xs font-medium text-[#c9c2b5] transition-colors hover:border-[#f5f1e8] hover:text-[#f5f1e8] active:bg-[#1e1c19] sm:text-sm"
+              className="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-[6px] border border-[#7b7468]/70 px-2.5 py-2 text-xs font-medium text-[#c9c2b5] transition-colors hover:border-[#f5f1e8] hover:text-[#f5f1e8] active:bg-[#1e1c19] sm:px-3 sm:text-sm"
             >
               Kurator
             </Link>
@@ -165,7 +169,7 @@ export function MuseumHud({
           aria-label="Pembukaan pameran museum"
           className="pointer-events-none fixed inset-x-0 bottom-20 z-20 mx-auto max-w-3xl px-4 sm:bottom-12 sm:px-6"
         >
-          <div className="pointer-events-auto rounded-[2px] border border-[#7b7468]/65 bg-[#141311]/94 p-6 shadow-2xl sm:p-8">
+          <div className="pointer-events-auto max-h-[calc(100dvh-9.5rem)] overflow-y-auto rounded-[2px] border border-[#7b7468]/65 bg-[#141311]/94 p-5 shadow-2xl sm:p-8">
             <div className="mb-3 flex items-center gap-3 text-xs font-medium text-[#d4a853]">
               <span className="archival-rule" aria-hidden="true" />
               <span className="tabular-nums">
@@ -230,8 +234,8 @@ export function MuseumHud({
           aria-live="polite"
           className="pointer-events-none fixed bottom-20 left-4 right-4 z-20 max-w-lg sm:bottom-8 sm:left-6 sm:right-auto"
         >
-          <div className="pointer-events-auto rounded-[2px] border border-[#d4a853]/70 bg-[#141311]/95 p-5 text-[#f5f1e8] shadow-xl">
-            <div className="flex items-center justify-between gap-3 text-xs text-[#d4a853]">
+          <div className="pointer-events-auto rounded-[2px] border border-[#d4a853]/70 bg-[#141311]/95 p-4 text-[#f5f1e8] shadow-xl sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-xs text-[#d4a853]">
               <span className="tabular-nums font-semibold">
                 {activeArtworkPlacement.catalogCode}
               </span>
